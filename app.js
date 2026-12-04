@@ -1,6 +1,7 @@
 import {clamp,createRenderer,forward,loadScene} from './engine.js';
 import {createSoftwareRenderer} from './software.js';
 import {createNavigation,stops} from './navigation.js';
+import {addSurroundings} from './unit-surroundings.js';
 
 const $=(s)=>document.querySelector(s);
 const elements={
@@ -14,6 +15,7 @@ const shortest=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const keys=new Set();
 const requestedUnit=new URLSearchParams(window.location.search).get('unit')||'';
 const unitId=/^(?:L(?:0[1-9]|10)|R0[1-8])$/.test(requestedUnit)?requestedUnit:null;
+let estateReady=false;
 if(unitId){
   document.title='Unit '+unitId+' · Babalan Kidul';
   const navLabel=document.querySelector('[data-mode-button="outside"]');
@@ -57,7 +59,7 @@ function go(point,stop=null) {
   const next=nav.route(walk.point,point);
   if(next===null){say('Jalur tidak tersedia dari posisi ini.');return;}
   path=next;
-  targetStop=stop;
+  targetStop=estateReady&&stop?.id==='carport'?{...stop,heading:Math.PI,pitch:-.12}:stop;
   turnTo=null;
   if(stop){
     activeStop(stop.id);
@@ -321,6 +323,15 @@ function frame(time) {
 let geometry;
 try{
   [model,geometry]=await loadScene();
+  if(unitId&&model.unitRanges){
+    try{
+      [model,geometry]=await addSurroundings(unitId,model,geometry);
+      estateReady=true;
+    }catch(error){
+      console.warn('Siteplan context could not be loaded:',error);
+      notify('Lingkungan kawasan gagal dimuat. Tur interior masih bisa digunakan.');
+    }
+  }
   nav=createNavigation(model.blockers);
   doorProgress=model.doors.map(()=>0);
   try{renderer=createRenderer(canvas,model,geometry);}

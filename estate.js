@@ -30,6 +30,12 @@ function make(tag,attrs={}){
   return n;
 }
 const points=(p)=>p.map(([x,y])=>x+','+(-y)).join(' ');
+function drainLine(path,name){
+  const line=make('polyline',{points:points(path),fill:'none',stroke:'#663c95',
+    'stroke-width':.73,'stroke-linecap':'round','stroke-linejoin':'round','aria-label':name});
+  const title=make('title');title.textContent=name;line.append(title);
+  return line;
+}
 function mapText(s,x,y,attrs={}){
   const t=make('text',{x,y,'text-anchor':'middle',...attrs});
   t.textContent=s;return t;
@@ -67,6 +73,7 @@ function drawMap(){
   for(const [a,b] of siteWorks.walls){
     plan.append(make('polyline',{points:points([a,b]),fill:'none',stroke:'#4a5048','stroke-width':.24,'pointer-events':'none'}));
   }
+  plan.append(drainLine(access.villageDrain,'Selokan desa menuju Jl. Raya Bojong'));
   const gate=make('g',{role:'button',tabindex:0,'aria-label':'Lihat gapura Samudera Residence',class:'plan-gate'});
   const gateHelp=make('title');gateHelp.textContent='Gapura Samudera Residence';
   const [a,b]=[siteWorks.gateLeft,siteWorks.gateRight];
@@ -86,6 +93,8 @@ function drawAccessMap(){
   }
   for(const lot of data.lots)svg.append(make('polygon',{points:points(lot.poly),fill:'#d7dfc6',stroke:'#8a9a80','stroke-width':.11}));
   svg.append(make('polygon',{points:points(access.boundary),fill:'none',stroke:'#ce681a','stroke-width':.59,'stroke-linejoin':'round'}));
+  svg.append(drainLine(access.villageDrain,'Selokan desa menuju Jl. Raya Bojong'),
+    drainLine(access.roadsideDrain,'Selokan tepi Jl. Raya Bojong'));
   svg.append(make('polyline',{points:points([...access.route,siteWorks.gateCenter]),fill:'none',stroke:'#f8f7df','stroke-width':1.02,'stroke-linecap':'round','stroke-linejoin':'round'}));
   svg.append(make('polyline',{points:points([...access.route,siteWorks.gateCenter]),fill:'none',stroke:'#236953','stroke-width':.55,'stroke-dasharray':'1.6 .65','stroke-linecap':'round','stroke-linejoin':'round'}));
   const label=(name,x,y,attrs={})=>mapText(name,x,y,{'font-size':2.12,fill:'#2a4436','font-weight':'700','font-family':'Arial, sans-serif',...attrs});

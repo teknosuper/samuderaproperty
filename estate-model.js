@@ -1,5 +1,5 @@
 import {neighborhoodLayout,drawNeighborhood,streetFixtures,bakeStreetLight} from './neighborhood.js';
-import {accessLayout,drawAccessRoads} from './access-layout.js';
+import {accessLayout,drawAccessRoads,drawVillageDrain} from './access-layout.js';
 import {gateLetterPoints,gateLetterFaces} from './gate-label.js';
 
 export function contains(p,poly){
@@ -137,7 +137,7 @@ const m={
  cropLight:material([.34,.45,.162],.87,0,[1.5,2,0]),
  lamp:material([.9,.76,.50],.4,.16)
 };
-export function buildEstate(data,footprints=estateFootprints(data.lots)){
+export function buildEstate(data,footprints=estateFootprints(data.lots),interiorUnit=null){
   const verts=[];
   const triangle=(pa,pb,pc,mat)=>{
     const [a,b,c]=[pa,pb,pc].map((x)=>x.slice(0,3));
@@ -242,15 +242,15 @@ export function buildEstate(data,footprints=estateFootprints(data.lots)){
       b(x-.026,x+.026,2.350,2.370,1.765,1.895,m.lamp);
     }
   }
-  polygon([[-127,-111],[166,-111],[166,195],[-127,195]],-.14,m.ground);
+  const access=accessLayout(data,siteWorksLayout(data));
+  const builders={polygon,paved,pt,quad,block,strip,triangle};
+  drawVillageDrain(access.villageDrain,builders,m.ground);
   for(const [i,lot] of data.lots.entries()){
     polygon(lot.poly,-.012,i%2?m.lot:m.lot2);
     for(const [j,a] of lot.poly.entries())strip(a,lot.poly[(j+1)%lot.poly.length],.004,.045,m.line);
-    house(lot,i);
+    if(lot.id!==interiorUnit)house(lot,i);
   }
-  const access=accessLayout(data,siteWorksLayout(data));
   const district=neighborhoodLayout(data.roads[1]);
-  const builders={polygon,paved,pt,quad,block,strip,triangle};
   drawAccessRoads(access,builders);
   drawNeighborhood(district,builders);
   data.roads.forEach((road,i)=>paved(road,-.027-i*.008,i?m.public:m.road));
@@ -338,6 +338,6 @@ export function buildEstate(data,footprints=estateFootprints(data.lots)){
     .forEach(plot=>field(...plot));
   const fixtures=streetFixtures(district,access,data,builders);
   const geometry=new Float32Array(verts);
-  return [{counts:[geometry.length/17],doors:[],lights:[],streetLight:bakeStreetLight(geometry,fixtures),
+  return [{counts:[geometry.length/17],doors:[],lights:[],streetLight:interiorUnit?null:bakeStreetLight(geometry,fixtures),
     streetLampCount:fixtures.length,sunCenter:[19,26,0],sunSize:95,far:480},geometry];
 }
