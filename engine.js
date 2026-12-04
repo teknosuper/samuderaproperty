@@ -1,4 +1,5 @@
 import { VERT, FRAG, DEPTH_V, DEPTH_F } from './shaders.js';
+import {roomAt} from './room-lighting.js';
 
 export const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const normalize = (v) => {
@@ -44,7 +45,8 @@ function createProgram(gl, source, pixel) {
   return program;
 }
 export async function loadScene() {
-  const [scene, data]=await Promise.all([fetch('./scene.json'),fetch('./scene.bin.gz')]);
+  const revision='?v=samudra-residence-1';
+  const [scene, data]=await Promise.all([fetch('./scene.json'+revision),fetch('./scene.bin.gz'+revision)]);
   if (!scene.ok||!data.ok) throw new Error('Model belum dapat dimuat.');
   const model=await scene.json();
   const bytes=await data.arrayBuffer();
@@ -100,7 +102,7 @@ export function createRenderer(canvas, model, geometry) {
   for (const [i,l] of lights.entries()) {
     matrices.set(multiply(perspective(144*Math.PI/180,1,.025,4.5),look(l.pos,l.dir)),i*16);
     positions.set([...l.pos,l.energy*.026],i*4);
-    directions.set([...l.dir,1],i*4);
+    directions.set([...l.dir,model.roomSwitches?roomAt(...l.pos):-1],i*4);
     tints.set([...l.rgb,1],i*4);
   }
   const center=model.sunCenter||[5,5,0];
@@ -126,9 +128,10 @@ export function createRenderer(canvas, model, geometry) {
   gl.uniform4fv(loc(colorProgram,'light_tint[0]'),tints);
   setM(colorProgram,'light_matrix[0]',matrices);
   const camera=loc(colorProgram,'mvp'), eye=loc(colorProgram,'eye'), nightMode=loc(colorProgram,'sceneNight');
+  const roomLightsMode=loc(colorProgram,'roomLights');
   const pivot=loc(colorProgram,'pivot'), turn=loc(colorProgram,'turn');
   gl.clearColor(0,0,0,0);
-  function render({position, direction, fov, doors, night=false}) {
+  function render({position, direction, fov, doors, night=false, roomLights=-1}) {
     const ratio=Math.min(scale,1460/Math.max(1,canvas.clientWidth),1100/Math.max(1,canvas.clientHeight));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)), h=Math.max(1,Math.round(canvas.clientHeight*ratio));
     if (canvas.width!==w || canvas.height!==h) {
@@ -139,6 +142,7 @@ export function createRenderer(canvas, model, geometry) {
     gl.uniformMatrix4fv(camera,false,multiply(perspective(fov,w/h,.04,model.far||85),look(position,direction)));
     gl.uniform3fv(eye,position);
     gl.uniform1i(nightMode,night?1:0);
+    gl.uniform1i(roomLightsMode,roomLights);
     gl.uniform2f(pivot,0,0);gl.uniform2f(turn,1,0);
     gl.drawArrays(gl.TRIANGLES,0,model.counts[0]);
     let index=model.counts[0];

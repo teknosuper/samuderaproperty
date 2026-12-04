@@ -1,12 +1,14 @@
-import {clamp,createRenderer,forward,loadScene} from './engine.js';
+import {clamp,createRenderer,forward,loadScene,look,multiply,perspective} from './engine.js';
 import {createSoftwareRenderer} from './software.js';
 import {createNavigation,stops} from './navigation.js';
 import {addSurroundings} from './unit-surroundings.js';
+import {roomAt} from './room-lighting.js';
 
 const $=(s)=>document.querySelector(s);
 const elements={
   start:$('#start'), modes:[...document.querySelectorAll('[data-mode-button]')], help:$('#help'),
   helpButton:$('#help-button'), map:$('#map'), mapButton:$('#map-toggle'), floor:$('#floor'),
+  roomLight:$('#room-light'), switches:$('#wall-switches'),
   stops:$('#stops'), status:$('#walk-status'), loading:$('#loading'), notice:$('#notice')
 };
 let canvas=$('#view');
@@ -17,18 +19,23 @@ const requestedUnit=new URLSearchParams(window.location.search).get('unit')||'';
 const unitId=/^(?:L(?:0[1-9]|10)|R0[1-8])$/.test(requestedUnit)?requestedUnit:null;
 let estateReady=false;
 if(unitId){
-  document.title='Unit '+unitId+' · Babalan Kidul';
+  document.title='Unit '+unitId+' · Samudra Residence 1, Babalan Kidul';
   const navLabel=document.querySelector('[data-mode-button="outside"]');
   navLabel.textContent='Pintu masuk';
-  const badge=document.querySelector('#unit-return');
-  badge.href='./?unit='+encodeURIComponent(unitId);
-  badge.querySelector('span:last-child').textContent='Unit '+unitId+' · Siteplan';
+  const badge=document.querySelector('#tour-unit');
+  badge.textContent='Unit '+unitId;
+  badge.hidden=false;
 }
 let mode='outside',model,renderer,nav;
 const walk={point:[3.83,1.48],yaw:0,pitch:-.045,fov:Math.PI/3};
+const bathroomView=()=>model?.roomSwitches&&roomAt(...walk.point)===5;
+const eyeHeight=()=>bathroomView()?1.32:1.60;
+const walkFieldOfView=()=>bathroomView()?Math.min(1.74,walk.fov+.55):walk.fov;
 const orbit={yaw:-.12,pitch:.27,zoom:1};
 let path=[],targetStop=null,arrived='access',turnTo=null,drag=null;
 let doorProgress=[],dirty=true,oldTime=0,noticeTimeout;
+let lightMask=-1,currentCircuit=-1;
+const switchButtons=[];
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function notify(message) {
@@ -41,6 +48,55 @@ function activeStop(id) {
   for(const button of elements.stops.children)button.setAttribute('aria-current',String(button.dataset.stop===id));
 }
 function say(message) {if(elements.status.textContent!==message)elements.status.textContent=message;}
+function toggleLight(circuit){
+  if(circuit<0)return;
+  lightMask^=1<<circuit;
+  dirty=true;
+}
+function connectLights(){
+  if(!model.roomSwitches?.length)return;
+  lightMask=(1<<model.roomSwitches.length)-1;
+  elements.roomLight.addEventListener('click',()=>toggleLight(currentCircuit));
+  for(const [circuit,spec] of model.roomSwitches.entries()){
+    const button=document.createElement('button');
+    button.type='button';button.className='wall-switch';button.hidden=true;
+    button.setAttribute('aria-label','Saklar dinding '+spec.name.toLowerCase());
+    button.title='Saklar '+spec.name.toLowerCase();
+    button.addEventListener('click',()=>toggleLight(circuit));
+    elements.switches.append(button);
+    switchButtons.push(button);
+  }
+}
+function drawSwitches(position,direction,fov){
+  if(!switchButtons.length)return;
+  currentCircuit=mode==='walk'?roomAt(...walk.point):-1;
+  const main=elements.roomLight;
+  main.hidden=currentCircuit<0;
+  if(currentCircuit>=0){
+    const label='Lampu '+model.roomSwitches[currentCircuit].name.toLowerCase();
+    const on=Boolean(lightMask&(1<<currentCircuit));
+    main.setAttribute('aria-label',label);
+    main.setAttribute('aria-pressed',String(on));
+    const text=label+' · '+(on?'Nyala':'Padam');
+    if(main.textContent!==text)main.textContent=text;
+  }
+  const w=canvas.clientWidth,h=Math.max(1,canvas.clientHeight);
+  const m=multiply(perspective(fov,w/h),look(position,direction));
+  for(const [i,button] of switchButtons.entries()){
+    const {position:[x,y,z],normal:[nx,ny]}=model.roomSwitches[i];
+    const distanceX=position[0]-x,distanceY=position[1]-y;
+    const front=distanceX*nx+distanceY*ny>.04;
+    const depth=m[3]*x+m[7]*y+m[11]*z+m[15];
+    const sx=(m[0]*x+m[4]*y+m[8]*z+m[12])/depth;
+    const sy=(m[1]*x+m[5]*y+m[9]*z+m[13])/depth;
+    button.hidden=currentCircuit!==i||!front||Math.hypot(distanceX,distanceY)>2.7||depth<=.10||Math.abs(sx)>.95||Math.abs(sy)>.89;
+    button.setAttribute('aria-pressed',String(Boolean(lightMask&(1<<i))));
+    if(!button.hidden){
+      button.style.left=((sx+1)*w/2)+'px';
+      button.style.top=((1-sy)*h/2)+'px';
+    }
+  }
+}
 function modeTo(next) {
   if(!renderer)return;
   mode=next;document.body.dataset.mode=mode;
@@ -211,12 +267,12 @@ function interactionCanvasFallback() {
 function floorClick(x,y) {
   const b=canvas.getBoundingClientRect();
   const ndcX=(x-b.left)/b.width*2-1,ndcY=1-(y-b.top)/b.height*2;
-  const q=Math.tan(walk.fov/2),f=forward(walk.yaw,walk.pitch);
+  const q=Math.tan(walkFieldOfView()/2),f=forward(walk.yaw,walk.pitch);
   const r=[Math.cos(walk.yaw),-Math.sin(walk.yaw),0];
   const u=[-Math.sin(walk.yaw)*Math.sin(walk.pitch),-Math.cos(walk.yaw)*Math.sin(walk.pitch),Math.cos(walk.pitch)];
   const ray=f.map((k,i)=>k+r[i]*ndcX*q*b.width/b.height+u[i]*ndcY*q);
   if(ray[2]>-.115)return;
-  const t=-1.60/ray[2];
+  const t=-eyeHeight()/ray[2];
   const pt=[walk.point[0]+ray[0]*t,walk.point[1]+ray[1]*t];
   if(t>9||pt[0]<0||pt[0]>6||pt[1]<-2.2||pt[1]>10.1)return;
   go(pt);
@@ -312,9 +368,10 @@ function frame(time) {
       const lookAt=[center[0]-(narrow?0:5.1)*Math.cos(orbit.yaw),center[1],center[2]-(narrow?dist*.09:0)];
       direction=lookAt.map((x,i)=>x-position[i]);fov=.88;
     }else{
-      position=[...walk.point,1.60];direction=forward(walk.yaw,walk.pitch);fov=walk.fov;
+      position=[...walk.point,eyeHeight()];direction=forward(walk.yaw,walk.pitch);fov=walkFieldOfView();
     }
-    renderer.render({position,direction,fov,doors:doorProgress});
+    renderer.render({position,direction,fov,doors:doorProgress,roomLights:lightMask});
+    drawSwitches(position,direction,fov);
     drawPlan();dirty=false;
   }
   requestAnimationFrame(frame);
@@ -341,6 +398,7 @@ try{
     renderer=createSoftwareRenderer(canvas,model,geometry);
     notify('Mode 3D ringan aktif.');
   }
+  connectLights();
   interaction();
   if(unitId){modeTo('walk');say('Pintu masuk · '+unitId);}
   elements.loading.hidden=true;

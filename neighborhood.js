@@ -135,13 +135,13 @@ export function bakeStreetLight(vertices,fixtures){
   for(let i=0,j=0;i<vertices.length;i+=17,j++){
     let strength=0;
     const x=vertices[i],y=vertices[i+1],z=vertices[i+2];
-    for(const {pos:[px,py,pz],radius} of fixtures){
+    for(const {pos:[px,py,pz],radius,intensity=1.16} of fixtures){
       if(z>=pz)continue;
       const dx=px-x,dy=py-y,dz=pz-z;
       const r2=(dx*dx+dy*dy)/(radius*radius);
       if(r2>=1)continue;
       const lambert=Math.max(.08,(vertices[i+3]*dx+vertices[i+4]*dy+vertices[i+5]*dz)/Math.hypot(dx,dy,dz));
-      strength+=1.16*(1-r2)**2*lambert*Math.min(1,26/(dz*dz));
+      strength+=intensity*(1-r2)**2*lambert*Math.min(1,26/(dz*dz));
     }
     strengths[j]=Math.min(1.65,strength);
   }

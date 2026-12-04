@@ -2,13 +2,13 @@ const step=.10, minX=.18, maxX=5.83, minY=-2.1, maxY=9.77;
 const width=Math.floor((maxX-minX)/step)+1, height=Math.floor((maxY-minY)/step)+1;
 export const stops=[
  {id:'access',name:'Pintu masuk',point:[3.83,1.48],heading:0,pitch:-.03},
- {id:'living',name:'Ruang tamu',point:[4.15,4.05],heading:-.045,pitch:-.04},
- {id:'bed1',name:'Kamar 1',point:[2.30,5.67],heading:-1.14,pitch:-.28},
+ {id:'living',name:'Ruang tamu',point:[4.15,4.05],heading:1.48,pitch:-.055},
+ {id:'bed1',name:'Kamar 1',point:[2.30,5.82],heading:-1.99,pitch:-.48},
  {id:'hall',name:'Lorong',point:[3.43,6.48],heading:-.72,pitch:-.07},
- {id:'bed2',name:'Kamar 2',point:[3.86,7.63],heading:.70,pitch:-.25},
- {id:'kitchen',name:'Dapur',point:[1.51,8.14],heading:-.66,pitch:-.17},
- {id:'laundry',name:'Area cuci',point:[1.22,8.94],heading:-.78,pitch:-.30},
- {id:'bath',name:'Kamar mandi',point:[2.03,9.44],heading:1.43,pitch:-.63},
+ {id:'bed2',name:'Kamar 2',point:[3.78,7.67],heading:1.33,pitch:-.41},
+ {id:'kitchen',name:'Dapur',point:[1.51,8.14],heading:-1.75,pitch:-.40},
+ {id:'laundry',name:'Area cuci',point:[1.32,8.79],heading:-.99,pitch:-.52},
+ {id:'bath',name:'Kamar mandi',point:[1.89,9.51],heading:1.86,pitch:-.20},
  {id:'carport',name:'Carport',point:[1.49,1.43],heading:0,pitch:-.08}
 ];
 export function createNavigation(blockers) {

@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Jelajahi fasad, denah, dan interior rumah deret 6 × 10 m dalam tur 3D interaktif.">
+<meta name="description" content="Tur 3D rumah 6 × 10 m di Perumahan Samudra Residence 1, Babalan Kidul.">
 <meta name="theme-color" content="#202923">
-<title>Rumah 6 × 10 m · Tur Interaktif 3D</title>
+<title>Tur Rumah 3D · Samudra Residence 1, Babalan Kidul</title>
 <link rel="stylesheet" href="./tour.css">
 </head>
 <body data-mode="outside">
@@ -13,8 +13,13 @@
   <div class="stage" id="stage">
     <canvas id="view" aria-label="Area 3D. Seret untuk melihat sekeliling, atau gunakan tombol arah untuk melihat dan berjalan." tabindex="0"></canvas>
   </div>
+  <div id="wall-switches" class="wall-switches" aria-label="Saklar pada dinding"></div>
+  <button id="room-light" class="room-light glass" type="button" hidden></button>
   <header class="topbar">
-    <a href="./" id="unit-return" class="identity back-link"><span class="house-mark" aria-hidden="true"></span><span>Kembali ke siteplan</span></a>
+    <a href="./?view=siteplan" class="exit-tour glass" id="unit-return">
+      <span class="exit-arrow" aria-hidden="true">←</span>
+      <span>Keluar ke Siteplan</span><small id="tour-unit" hidden></small>
+    </a>
     <nav class="modes" aria-label="Mode tampilan">
       <button type="button" data-mode-button="outside" aria-pressed="true">Fasad</button>
       <button type="button" data-mode-button="walk" aria-pressed="false">Tur rumah</button>
@@ -22,7 +27,7 @@
     <button type="button" class="help-button" id="help-button" aria-controls="help" aria-expanded="false"><span aria-hidden="true">?</span> <span class="help-label">Kontrol</span></button>
   </header>
   <section class="intro" aria-labelledby="intro-title">
-    <p class="eyebrow">REVISI 11</p>
+    <p class="eyebrow">SAMUDRA RESIDENCE 1 · BABALAN KIDUL</p>
     <h1 id="intro-title">Rumah<br><span>6 × 10 m</span></h1>
     <p class="intro-copy">Lihat empat rumah deret dari jalan, lalu masuk dan jelajahi setiap ruangan pada unit tur.</p>
     <button type="button" class="primary" id="start" disabled>Mulai tur</button>
@@ -32,6 +37,7 @@
     <dl>
       <div><dt>Seret layar</dt><dd>Lihat sekeliling</dd></div>
       <div><dt>Klik lantai</dt><dd>Berjalan ke titik yang dipilih</dd></div>
+      <div><dt>Saklar lampu</dt><dd>Klik saklar di dinding atau tombol lampu ruangan.</dd></div>
       <div><dt>W A S D</dt><dd>Jalan dan geser</dd></div>
       <div><dt>Tombol arah</dt><dd>Atas/bawah berjalan, kiri/kanan menoleh</dd></div>
       <div><dt>Gulir</dt><dd>Atur zoom</dd></div>

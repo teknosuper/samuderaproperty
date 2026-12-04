@@ -41,7 +41,7 @@ function mapText(s,x,y,attrs={}){
   t.textContent=s;return t;
 }
 function drawMap(){
-  plan=make('svg',{role:'group','aria-label':'Siteplan Babalan Kidul, 18 kavling',preserveAspectRatio:'xMidYMid meet'});
+  plan=make('svg',{role:'group','aria-label':'Siteplan Samudra Residence 1, Babalan Kidul, 18 kavling',preserveAspectRatio:'xMidYMid meet'});
   syncPlanZoom();
   for(const [i,road] of data.roads.entries()){
     const p=make('polygon',{points:points(road),fill:i?'#6c7468':'#778271',stroke:'#5b685b','stroke-width':.065,tabindex:0,role:'button','aria-label':i?'Masuk dari Jalan Desa':'Buka jalan lingkungan'});
@@ -74,11 +74,11 @@ function drawMap(){
     plan.append(make('polyline',{points:points([a,b]),fill:'none',stroke:'#4a5048','stroke-width':.24,'pointer-events':'none'}));
   }
   plan.append(drainLine(access.villageDrain,'Selokan desa menuju Jl. Raya Bojong'));
-  const gate=make('g',{role:'button',tabindex:0,'aria-label':'Lihat gapura Samudera Residence',class:'plan-gate'});
-  const gateHelp=make('title');gateHelp.textContent='Gapura Samudera Residence';
+  const gate=make('g',{role:'button',tabindex:0,'aria-label':'Lihat gapura Samudra Residence 1',class:'plan-gate'});
+  const gateHelp=make('title');gateHelp.textContent='Gapura Samudra Residence 1';
   const [a,b]=[siteWorks.gateLeft,siteWorks.gateRight];
-  gate.append(gateHelp,make('polyline',{points:points([a,b]),fill:'none',stroke:'#946b30','stroke-width':.31}));
-  for(const v of [a,b])gate.append(make('circle',{cx:v[0],cy:-v[1],r:.41,fill:'#5d492e'}));
+  gate.append(gateHelp,make('polyline',{points:points([a,b]),fill:'none',stroke:'#25292b','stroke-width':.31}));
+  for(const v of [a,b])gate.append(make('circle',{cx:v[0],cy:-v[1],r:.29,fill:'#25292b'}));
   gate.addEventListener('click',showEntrance);
   gate.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showEntrance();}});
   plan.append(gate);
@@ -86,7 +86,7 @@ function drawMap(){
   $('#siteplan').append(plan);
 }
 function drawAccessMap(){
-  const svg=make('svg',{viewBox:'-56 -74 149 131',role:'group','aria-label':'Rute dari Jl. Raya Bojong ke Samudera Residence'});
+  const svg=make('svg',{viewBox:'-56 -74 149 131',role:'group','aria-label':'Rute dari Jl. Raya Bojong ke Samudra Residence 1'});
   svg.append(make('rect',{x:-56,y:-74,width:149,height:131,fill:'#e3e7d7'}));
   for(const road of [access.main,...access.sideLanes,access.lane,...data.roads,district.road]){
     svg.append(make('polygon',{points:points(road),fill:road===access.main?'#8f9c98':'#aec0ae',stroke:'#76897c','stroke-width':.22}));
@@ -100,8 +100,8 @@ function drawAccessMap(){
   const label=(name,x,y,attrs={})=>mapText(name,x,y,{'font-size':2.12,fill:'#2a4436','font-weight':'700','font-family':'Arial, sans-serif',...attrs});
   svg.append(label('JL. RAYA BOJONG',-15.7,27.8,{transform:'rotate(61 -15.7 27.8)',fill:'#f7f6e9'}));
   svg.append(label('Gang akses',-12,4.1,{transform:'rotate(-29 -12 4.1)','font-size':1.8}));
-  svg.append(label('SAMUDERA',31.6,-43.2,{'font-size':2.05,'text-anchor':'middle',fill:'#994718'}));
-  svg.append(label('RESIDENCE',31.6,-40.6,{'font-size':2.05,'text-anchor':'middle',fill:'#994718'}));
+  svg.append(label('SAMUDRA',31.6,-43.2,{'font-size':2.05,'text-anchor':'middle',fill:'#994718'}));
+  svg.append(label('RESIDENCE 1',31.6,-40.6,{'font-size':2.05,'text-anchor':'middle',fill:'#994718'}));
   svg.append(label('18 unit',31.6,-37.2,{'font-size':1.63,fill:'#55745d'}));
   for(const [i,step] of access.steps.entries()){
     const [x,y]=step.mark||step.point,g=make('g',{role:'button',tabindex:0,'aria-label':'Lihat '+step.name+' dalam 3D'});
@@ -243,7 +243,7 @@ function placeAtEntrance(){
   street.yaw=yawTo(street.point,siteWorks.gateCenter);
   street.pitch=.25;
   street.fov=1.21;
-  $('#street-status').textContent='Gapura Samudera Residence';
+  $('#street-status').textContent='Gapura Samudra Residence 1';
 }
 function showEntrance(){
   stopAuto();
@@ -307,7 +307,7 @@ function roadName(p){
   if(contains(p,data.roads[1]))return 'Jalan Desa';
   if(contains(p,district.road))return 'Jalan lanjutan · rumah warga dan kebun';
   if(contains(p,access.main))return 'Jl. Raya Bojong';
-  if(contains(p,access.lane))return 'Gang akses Samudera Residence';
+  if(contains(p,access.lane))return 'Gang akses Samudra Residence 1';
   return 'Jalan sekitar';
 }
 function focusStreet(lot){
@@ -553,6 +553,7 @@ try{
   const query=new URLSearchParams(location.search);
   const initialLot=lots.get(query.get('unit'));
   if(initialLot)select(initialLot);
+  else if(query.get('view')==='siteplan')setMode('plan');
   else if(query.get('view')==='akses')setMode('access');
   else select(null);
   requestAnimationFrame(frame);

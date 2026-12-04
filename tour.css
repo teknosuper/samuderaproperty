@@ -3,7 +3,7 @@
 html,body,main{width:100%;height:100%;margin:0;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.45;cursor:wait}
-button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 [hidden]{display:none!important}
 main{position:relative;isolation:isolate;background:#7d99a4}
 .stage{position:absolute;inset:0;background:linear-gradient(173deg,#7b9fb5 0%,#afc8d4 38%,#dadfd5 65%,#b2ba92 100%)}
@@ -13,8 +13,10 @@ main{position:relative;isolation:isolate;background:#7d99a4}
 #view:active{cursor:grabbing}
 .topbar{position:absolute;z-index:4;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:clamp(14px,2.8vw,38px);pointer-events:none}
 .topbar>*{pointer-events:auto}
-.identity{display:flex;align-items:center;gap:11px;letter-spacing:.19em;font-weight:700;font-size:13px;color:var(--ink);justify-self:start}
-.house-mark{display:block;width:24px;height:16px;background:var(--gold);clip-path:polygon(0 82%,49% 0,100% 82%,100% 100%,49% 28%,0 100%)}
+.exit-tour{display:flex;align-items:center;gap:8px;justify-self:start;min-height:44px;padding:8px 14px;border-radius:24px;color:var(--ink);font-size:.84rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.exit-tour:hover{background:#303f32}
+.exit-arrow{color:var(--gold);font-size:1.14rem}
+#tour-unit{border-left:1px solid var(--line);padding-left:8px;color:var(--muted);font-weight:400}
 .glass,.modes,.help-button{background:var(--glass);border:1px solid var(--line);box-shadow:0 10px 30px #14201c2e}
 .modes{display:flex;border-radius:30px;padding:4px;align-items:center}
 .modes button{border:none;background:transparent;color:var(--muted);border-radius:24px;white-space:nowrap;padding:10px 16px;font-size:.875rem}
@@ -34,6 +36,13 @@ h1 span{color:var(--gold)}
 .view-tools button + button{border-top:1px solid var(--line)}
 .view-tools .plan-button{font-size:.75rem;font-weight:bold}
 .view-tools [aria-pressed=true]{background:#d5be8840}
+.wall-switches{position:absolute;inset:0;z-index:2;pointer-events:none}
+.wall-switch{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:#ffe0a7}
+.wall-switch:hover,.wall-switch:focus-visible{color:#fff9e7}
+.wall-switch::after{content:"";width:17px;height:17px;color:inherit;background:#252d26ee;border:2px solid currentColor;border-radius:5px;box-shadow:0 1px 5px #1118}
+.wall-switch[aria-pressed=true]::after{background:#f7d99d;border-color:#303528}
+.room-light{position:absolute;right:clamp(14px,2.8vw,38px);top:calc(clamp(14px,2.8vw,38px) + 56px);z-index:4;color:var(--ink);border-radius:24px;min-height:42px;padding:8px 13px;font-size:.82rem}
+.room-light[aria-pressed=true]{color:#ffe2a6}
 .help,.map{position:absolute;z-index:6;right:clamp(14px,2.8vw,38px);border-radius:17px;padding:17px;max-width:calc(100vw - 28px)}
 .help{top:85px;width:282px}
 .help h2,.map h2{font-size:1rem;margin:0 0 10px}
@@ -68,7 +77,7 @@ h1 span{color:var(--gold)}
  .touch-move [data-move=a]{grid-column:1}
 }
 @media(max-width:680px){
- .topbar{padding:13px;gap:5px}.identity{letter-spacing:.09em;font-size:.65rem;gap:5px}.house-mark{width:15px;height:11px}
+ .topbar{padding:13px;gap:5px}.exit-tour{padding:7px 9px;gap:5px;font-size:.74rem}#tour-unit{display:none}
  .modes button{font-size:.78rem;padding:8px 10px}.help-label{display:none}.help-button span:first-child{margin:0}.help-button{padding:7px 11px}
  .intro{left:20px;right:72px;top:auto;bottom:64px;transform:none}.intro-copy{font-size:.9rem;margin-bottom:14px;max-width:230px}.intro h1{font-size:clamp(2.8rem,11vw,4.3rem);margin-bottom:13px}
  .stage::after{background:linear-gradient(0deg,#121e19ed, #15251d5e 35%,transparent 63%),linear-gradient(#15231e75,transparent 20%)}
@@ -78,4 +87,8 @@ h1 span{color:var(--gold)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
-.back-link{color:inherit;text-decoration:none;color:var(--ink)}
+@media(max-width:360px){
+ .topbar{grid-template-columns:1fr auto;column-gap:8px;row-gap:6px}
+ .topbar .modes{grid-column:1/-1;grid-row:2;justify-self:center}
+ .room-light{top:110px}
+}

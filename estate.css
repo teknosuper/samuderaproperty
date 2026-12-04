@@ -13,10 +13,10 @@ button:focus-visible,a:focus-visible,[role=button]:focus-visible,canvas:focus-vi
 .glass,.tabs,.text-button{background:var(--glass);border:1px solid var(--line);box-shadow:0 8px 30px #17261f25}
 .tabs{display:flex;border-radius:30px;padding:4px;white-space:nowrap}
 .tabs button,.text-button{padding:9px 14px;border-radius:22px;font-size:.84rem}.tabs button{background:transparent;border:0}.tabs button[aria-pressed=true]{background:#f8efd9;color:#253327;font-weight:700}.text-button{justify-self:end;display:flex;gap:6px;align-items:center}.text-button span:first-child{font-weight:700;color:var(--gold)}
-.intro{position:absolute;z-index:3;top:50%;transform:translateY(-43%);left:clamp(22px,5.2vw,85px);max-width:250px;pointer-events:none}.intro .primary{pointer-events:auto}
+.intro{position:absolute;z-index:3;top:50%;transform:translateY(-43%);left:clamp(22px,5.2vw,85px);max-width:min(520px,calc(100vw - 36px));pointer-events:none}.intro .primary{pointer-events:auto}
 [data-mode=street] .intro,[data-mode=plan] .intro{display:none}
 .kicker{font-size:.73rem;letter-spacing:.19em;font-weight:700;color:var(--gold);margin:0}
-.intro h1{font:400 clamp(3.6rem,6.9vw,6.5rem)/.86 Georgia,serif;letter-spacing:-.077em;margin:15px 0 20px}.intro p:not(.kicker){line-height:1.55;color:var(--soft);font-size:.98rem;margin:0 0 22px;max-width:218px}
+.intro h1{font:400 clamp(3.05rem,6.05vw,5.35rem)/.91 Georgia,serif;letter-spacing:-.054em;margin:13px 0 14px}.intro p:not(.kicker){line-height:1.55;color:var(--soft);font-size:.98rem;margin:0 0 22px;max-width:245px}.intro p.location{color:var(--gold);font-weight:700;letter-spacing:.05em;margin-bottom:10px}
 .primary,.secondary{display:inline-flex;align-items:center;justify-content:center;font-weight:700;border-radius:24px;padding:11px 16px;min-height:42px;text-align:center;font-size:.87rem}
 .primary{color:var(--ink);background:var(--gold);border:1px solid #ffe1af66}.primary:hover{background:#ffe6b8}.secondary{color:#fff8e9;background:#ffffff0f;border:1px solid var(--line)}.secondary:hover{background:#ffffff26}
 .card,.help{position:absolute;z-index:5;right:clamp(12px,2.25vw,34px);width:259px;padding:16px;border-radius:19px;top:91px}.help{z-index:7;top:74px}
@@ -38,7 +38,7 @@ button:focus-visible,a:focus-visible,[role=button]:focus-visible,canvas:focus-vi
 @media(max-width:720px){
  .bar{padding:11px;gap:4px}.brand{letter-spacing:.08em;font-size:.63rem;gap:4px}.roof{width:13px;height:10px}.tabs button,.text-button{font-size:.7rem;padding:8px 6px}.help-label{display:none}
  .estate-stage:after{background:linear-gradient(0deg,#152420e9,#18282075 28%,transparent 62%),linear-gradient(#15241d55,transparent 21%)}
- .intro{left:18px;top:auto;bottom:89px;transform:none}.intro h1{font-size:clamp(3.05rem,12vw,4.7rem);margin:9px 0 12px}.intro p:not(.kicker){font-size:.85rem;margin-bottom:13px}.intro .kicker{font-size:.65rem}
+ .intro{left:18px;top:auto;bottom:89px;transform:none}.intro h1{font-size:clamp(2.25rem,10vw,4.4rem);margin:9px 0 12px}.intro p:not(.kicker){font-size:.85rem;margin-bottom:13px}.intro .kicker{font-size:.65rem}
  .dock{bottom:11px;padding:6px;gap:5px}.unit-list button{min-width:41px}.dock-label{padding:0 4px}.dock-label span{display:none}
  .card,.help{width:min(219px,calc(100vw - 24px));top:58px;right:12px;padding:12px}.card h2{font-size:2.3rem;margin:6px 0}
  .plan-stage{padding:62px 9px 76px}.zoom,.street-tools{bottom:69px}.zoom button{width:38px;height:34px}.street-tools{max-width:calc(100vw - 66px)}.pin{font-size:.59rem}

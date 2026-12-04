@@ -1,3 +1,5 @@
+import {roomAt} from './room-lighting.js';
+
 const unit=(v)=>{
   const n=Math.hypot(...v)||1;
   return v.map((x)=>x/n);
@@ -10,7 +12,13 @@ export function createSoftwareRenderer(canvas,model,vertices) {
   const near=.075;
   let frame,depth,W,H;
   const projection=new Float32Array(vertices.length/17*3);
-  function render({position,direction,fov,doors,night=false}) {
+  const circuits=model.roomSwitches?new Int8Array(vertices.length/51).fill(-1):null;
+  if(circuits)for(let i=0;i<vertices.length;i+=51){
+    const z=(vertices[i+2]+vertices[i+19]+vertices[i+36])/3;
+    if(z<2.9)circuits[i/51]=roomAt((vertices[i]+vertices[i+17]+vertices[i+34])/3,
+      (vertices[i+1]+vertices[i+18]+vertices[i+35])/3);
+  }
+  function render({position,direction,fov,doors,night=false,roomLights=-1}) {
     const resolution=Math.min(1,(night?742:800)/Math.max(1,canvas.clientWidth),560/Math.max(1,canvas.clientHeight));
     const w=Math.max(1,Math.round(canvas.clientWidth*resolution)),h=Math.max(1,Math.round(canvas.clientHeight*resolution));
     if(w!==W||h!==H){
@@ -53,7 +61,11 @@ export function createSoftwareRenderer(canvas,model,vertices) {
         const normal=unit([vertices[i+3]+vertices[i+20]+vertices[i+37],vertices[i+4]+vertices[i+21]+vertices[i+38],vertices[i+5]+vertices[i+22]+vertices[i+39]]);
         const outside=vertices[i+1]<2.42||vertices[i+2]>2.68||vertices[i]<-.12||vertices[i]>6.12;
         const illumination=outside?.56+.51*Math.max(0,dot(normal,[-.45,-.52,.72])):.49+.22*Math.max(0,dot(normal,[.18,-.54,.8]));
-        const strength=illumination+Math.min(vertices[i+13],1.3);
+        const circuit=circuits?.[j/3]??-1;
+        const on=circuit<0||Boolean(roomLights&(1<<circuit));
+        const roomLevel=circuit<0?1:on?1.10:circuit===0?.72:.42;
+        const emission=vertices[i+13]<0?(on?1.3:.014):Math.min(vertices[i+13],1.3);
+        const strength=illumination*roomLevel+emission;
         const R=rgb(vertices[i+9]*strength),G=rgb(vertices[i+10]*strength*.97),B=rgb(vertices[i+11]*strength*.92);
         let clipped=[a,b,c];
         if(a[2]<near||b[2]<near||c[2]<near){

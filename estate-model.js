@@ -125,9 +125,11 @@ const m={
  concrete:material([.58,.56,.50],.86),
  trimWall:material([.72,.70,.62],.72),
  plinth:material([.27,.29,.275],.86),
- gatePanel:material([.075,.13,.117],.69),
- lettering:material([.97,.91,.74],.56,.49),
- brass:material([.64,.53,.31],.65),
+ gateSteel:material([.043,.046,.049],.53),
+ gatePanel:material([.021,.023,.026],.76),
+ gateEdge:material([.072,.075,.081],.49),
+ lettering:material([.98,.99,1],.46,1.31),
+ gateDiffuser:material([.84,.90,.96],.55,.89),
  drainBase:material([.035,.045,.045],.89),
  drainIron:material([.35,.39,.39],.7),
  drainRail:material([.205,.245,.245],.71),
@@ -269,16 +271,16 @@ export function buildEstate(data,footprints=estateFootprints(data.lots),interior
   }
   const gate=frameBetween(gateLeft,gateRight), span=gate.length;
   const g=(...args)=>block(gate.project,...args);
-  for(const x of [.29,span-.29]){
-    g(x-.27,x+.27,-.31,.32,-.10,4.13,m.concrete);
-    g(x-.275,x+.275,-.315,.325,-.10,.54,m.plinth);
-    g(x-.272,x+.272,-.314,.324,3.61,3.75,m.brass);
+  for(const x of [.16,span-.16]){
+    g(x-.060,x+.060,-.060,.060,-.08,4.00,m.gateSteel);
+    g(x-.105,x+.105,-.105,.105,-.045,.022,m.gateEdge);
   }
-  g(.02,span-.02,-.27,.27,3.91,4.58,m.gatePanel);
-  g(0,span,-.31,.31,4.56,4.66,m.concrete);
-  g(.025,span-.025,-.285,.285,3.91,3.97,m.brass);
+  g(.03,span-.03,-.097,.097,3.925,4.445,m.gatePanel);
+  g(.025,span-.025,-.100,.100,4.429,4.450,m.gateEdge);
+  g(.025,span-.025,-.100,.100,3.925,3.944,m.gateEdge);
+  g(.24,span-.24,-.018,.018,3.914,3.929,m.gateDiffuser);
   for(const side of [-1,1]){
-    const points=gateLetterPoints.map(([x,z])=>gate.project(span/2+x*5.76*-side,side*.273,4.255+z*.294));
+    const points=gateLetterPoints.map(([x,z])=>gate.project(span/2+x*5.62*-side,side*.101,4.183+z*.300));
     for(const [a,b,c] of gateLetterFaces)triangle(points[a],points[b],points[c],m.lettering);
   }
   for(const [a,b] of walls){
@@ -337,7 +339,8 @@ export function buildEstate(data,footprints=estateFootprints(data.lots),interior
    [-7,-17,17,-9,false],[19,-15,40,-7,false]]
     .forEach(plot=>field(...plot));
   const fixtures=streetFixtures(district,access,data,builders);
+  const signLights=[.30,.70].map(t=>({pos:gate.project(span*t,0,3.91).slice(0,3),radius:4.4,intensity:.28}));
   const geometry=new Float32Array(verts);
-  return [{counts:[geometry.length/17],doors:[],lights:[],streetLight:interiorUnit?null:bakeStreetLight(geometry,fixtures),
+  return [{counts:[geometry.length/17],doors:[],lights:[],streetLight:interiorUnit?null:bakeStreetLight(geometry,[...fixtures,...signLights]),
     streetLampCount:fixtures.length,sunCenter:[19,26,0],sunSize:95,far:480},geometry];
 }

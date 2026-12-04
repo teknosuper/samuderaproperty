@@ -29,7 +29,7 @@ export function accessLayout(data,gate){
     {name:'Jalan raya',point:route[0],look:M(-12,2.6),pitch:-.13},
     {name:'Mulut gang',point:route[2],mark:junction,look:route[5],pitch:-.035},
     {name:'Gang menuju perumahan',point:route[6],look:route[7],pitch:-.03},
-    {name:'Gapura Samudera Residence',point:route.at(-1),mark:gate.gateCenter,look:gate.gateCenter,pitch:.23},
+    {name:'Gapura Samudra Residence 1',point:route.at(-1),mark:gate.gateCenter,look:gate.gateCenter,pitch:.23},
     {name:'Selokan jalan raya',point:M(-8,3.03),mark:M(-8,5.15),look:M(-3.1,5.15),pitch:-.26}
   ];
   const lampAnchors=[

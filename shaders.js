@@ -1,3 +1,5 @@
+import {roomLightingShader} from './room-lighting.js';
+
 export const VERT=`#version 300 es
 precision highp float;
 precision highp int;
@@ -36,12 +38,14 @@ flat in vec3 pattern;
 out vec4 outcol;
 uniform vec3 eye;
 uniform int sceneNight;
+uniform int roomLights;
 uniform vec4 light_pos[N];
 uniform vec4 light_dir[N];
 uniform vec4 light_tint[N];
 uniform mat4 light_matrix[N];
 uniform highp sampler2DArrayShadow shadows;
 uniform int light_count;
+${roomLightingShader}
 float hash(vec3 p){p=fract(p*.3183099+vec3(.11,.27,.31));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float texture_noise(vec3 x){
  vec3 i=floor(x);vec3 f=fract(x);f=f*f*(3.-2.*f);
@@ -64,6 +68,8 @@ float shadow(int i,vec3 n,float d){
 }
 void main(){
  vec3 n=normalize(norm);
+ int room=roomLights>=0 && pos.z<2.90 ? roomAt(pos.xy) : -1;
+ bool lampOn=room<0 || (roomLights & (1<<room))!=0;
  vec3 v=normalize(eye-pos);
  vec3 base=col;
  if(length(pattern)>0.1){
@@ -78,9 +84,12 @@ void main(){
  float sun=shadow(16,n,2.5);
  direct+=vec3(1.00,.94,.81)*sun*(.26+max(dot(n,normalize(vec3(-.48,-.63,.72))),0.)*.75);
  if(pos.y<.08 || pos.y>10.11 || pos.x<-.10 || pos.x>6.10) direct+=vec3(.11,.13,.16);
+ if(room>=0) direct*=lampOn ? 1.02 : (room==0 ? .72 : .43);
 
  vec3 spec=vec3(0);
  for(int i=0;i<light_count;i++){
+  int circuit=int(light_dir[i].w);
+  if(roomLights>=0 && circuit>=0 && (room!=circuit || (roomLights & (1<<circuit))==0))continue;
   vec3 ray=light_pos[i].xyz-pos;
   float d2=dot(ray,ray);
   if(d2>13.4)continue;
@@ -101,7 +110,8 @@ void main(){
   direct=vec3(.093,.118,.166)+vec3(1.,.79,.51)*lampGlow;
   spec=vec3(0.);
  }
- vec3 hdr=base*direct+base*min(material.y*1.37,1.8)+spec;
+ float emission=material.y<0.0 ? (lampOn ? 1.32 : .015) : min(material.y*1.37,1.8);
+ vec3 hdr=base*direct+base*emission+spec;
  hdr=hdr/(.79+hdr*.31);
  outcol=vec4(pow(clamp(hdr,0.0,1.0),vec3(.4545)),1.);
 }
