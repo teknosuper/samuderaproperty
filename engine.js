@@ -74,6 +74,12 @@ export function createRenderer(canvas, model, geometry) {
     gl.vertexAttribPointer(i,n,gl.FLOAT,false,68,offset*4);
     gl.enableVertexAttribArray(i);
   }
+  if(model.streetLight){
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,model.streetLight,gl.STATIC_DRAW);
+    gl.vertexAttribPointer(6,1,gl.FLOAT,false,4,0);
+    gl.enableVertexAttribArray(6);
+  }
   gl.enable(gl.DEPTH_TEST);
   const depth=gl.createTexture();
   const size=/swiftshader|llvmpipe|software/i.test(gpu)?640:960;
@@ -119,10 +125,10 @@ export function createRenderer(canvas, model, geometry) {
   gl.uniform4fv(loc(colorProgram,'light_dir[0]'),directions);
   gl.uniform4fv(loc(colorProgram,'light_tint[0]'),tints);
   setM(colorProgram,'light_matrix[0]',matrices);
-  const camera=loc(colorProgram,'mvp'), eye=loc(colorProgram,'eye');
+  const camera=loc(colorProgram,'mvp'), eye=loc(colorProgram,'eye'), nightMode=loc(colorProgram,'sceneNight');
   const pivot=loc(colorProgram,'pivot'), turn=loc(colorProgram,'turn');
   gl.clearColor(0,0,0,0);
-  function render({position, direction, fov, doors}) {
+  function render({position, direction, fov, doors, night=false}) {
     const ratio=Math.min(scale,1460/Math.max(1,canvas.clientWidth),1100/Math.max(1,canvas.clientHeight));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)), h=Math.max(1,Math.round(canvas.clientHeight*ratio));
     if (canvas.width!==w || canvas.height!==h) {
@@ -132,6 +138,7 @@ export function createRenderer(canvas, model, geometry) {
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(camera,false,multiply(perspective(fov,w/h,.04,model.far||85),look(position,direction)));
     gl.uniform3fv(eye,position);
+    gl.uniform1i(nightMode,night?1:0);
     gl.uniform2f(pivot,0,0);gl.uniform2f(turn,1,0);
     gl.drawArrays(gl.TRIANGLES,0,model.counts[0]);
     let index=model.counts[0];

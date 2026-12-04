@@ -1,5 +1,7 @@
 import {clamp,createRenderer,forward,look,multiply,perspective} from './engine.js';
 import {createSoftwareRenderer} from './software.js';
+import {accessLayout} from './access-layout.js';
+import {neighborhoodLayout} from './neighborhood.js';
 import {buildEstate,contains,estateFootprints,housePosition,siteWorksLayout} from './estate-model.js';
 
 const $=(s)=>document.querySelector(s), root=$('#estate');
@@ -19,7 +21,7 @@ let planZoom=1;
 const mapBounds=[-3,-69,50,76];
 const planCenter=[mapBounds[0]+mapBounds[2]/2,mapBounds[1]+mapBounds[3]/2];
 let planFocus=[...planCenter];
-let footprints,siteWorks;
+let footprints,siteWorks,access,district,accessTrip=null,night=false;
 const planFeatures=new Map(),pinButtons=new Map(),listButtons=new Map();
 
 function make(tag,attrs={}){
@@ -76,6 +78,39 @@ function drawMap(){
   plan.append(mapText('L dan R mengikuti sisi kiri dan kanan gambar PDF',22,5.5,{fill:'#4c5d4b','font-size':.79,'font-family':'Arial, sans-serif'}));
   $('#siteplan').append(plan);
 }
+function drawAccessMap(){
+  const svg=make('svg',{viewBox:'-56 -74 149 131',role:'group','aria-label':'Rute dari Jl. Raya Bojong ke Samudera Residence'});
+  svg.append(make('rect',{x:-56,y:-74,width:149,height:131,fill:'#e3e7d7'}));
+  for(const road of [access.main,...access.sideLanes,access.lane,...data.roads,district.road]){
+    svg.append(make('polygon',{points:points(road),fill:road===access.main?'#8f9c98':'#aec0ae',stroke:'#76897c','stroke-width':.22}));
+  }
+  for(const lot of data.lots)svg.append(make('polygon',{points:points(lot.poly),fill:'#d7dfc6',stroke:'#8a9a80','stroke-width':.11}));
+  svg.append(make('polygon',{points:points(access.boundary),fill:'none',stroke:'#ce681a','stroke-width':.59,'stroke-linejoin':'round'}));
+  svg.append(make('polyline',{points:points([...access.route,siteWorks.gateCenter]),fill:'none',stroke:'#f8f7df','stroke-width':1.02,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  svg.append(make('polyline',{points:points([...access.route,siteWorks.gateCenter]),fill:'none',stroke:'#236953','stroke-width':.55,'stroke-dasharray':'1.6 .65','stroke-linecap':'round','stroke-linejoin':'round'}));
+  const label=(name,x,y,attrs={})=>mapText(name,x,y,{'font-size':2.12,fill:'#2a4436','font-weight':'700','font-family':'Arial, sans-serif',...attrs});
+  svg.append(label('JL. RAYA BOJONG',-15.7,27.8,{transform:'rotate(61 -15.7 27.8)',fill:'#f7f6e9'}));
+  svg.append(label('Gang akses',-12,4.1,{transform:'rotate(-29 -12 4.1)','font-size':1.8}));
+  svg.append(label('SAMUDERA',31.6,-43.2,{'font-size':2.05,'text-anchor':'middle',fill:'#994718'}));
+  svg.append(label('RESIDENCE',31.6,-40.6,{'font-size':2.05,'text-anchor':'middle',fill:'#994718'}));
+  svg.append(label('18 unit',31.6,-37.2,{'font-size':1.63,fill:'#55745d'}));
+  for(const [i,step] of access.steps.entries()){
+    const [x,y]=step.mark||step.point,g=make('g',{role:'button',tabindex:0,'aria-label':'Lihat '+step.name+' dalam 3D'});
+    g.append(make('circle',{cx:x,cy:-y,r:1.77,fill:'#27563f',stroke:'#fff4dc','stroke-width':.38}));
+    g.append(label(String(i+1),x,-y+.53,{'font-size':1.55,fill:'#fff7e7','pointer-events':'none'}));
+    g.addEventListener('click',()=>showAccessStep(i));
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showAccessStep(i);}});
+    svg.append(g);
+  }
+  const [x,y]=district.pt(29);
+  const continuation=make('g',{role:'button',tabindex:0,'aria-label':'Lihat jalan lanjutan'});
+  continuation.append(make('circle',{cx:x,cy:-y,r:1.54,fill:'#27563f',stroke:'#f8f7df','stroke-width':.35}));
+  continuation.append(label('Jalan lanjutan',x,-y+4.1,{'font-size':1.8,'font-weight':'700'}));
+  continuation.addEventListener('click',showContinuation);
+  continuation.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showContinuation();}});
+  svg.append(continuation);
+  $('#access-map').append(svg);
+}
 function syncPlanZoom(){
   const w=mapBounds[2]/planZoom,h=mapBounds[3]/planZoom;
   plan.setAttribute('viewBox',[planFocus[0]-w/2,planFocus[1]-h/2,w,h].join(' '));
@@ -90,6 +125,7 @@ function zoomReadout(){
   $('#zoom-level').textContent=Math.round(scale*100)+'%';
 }
 function zoom(factor,clientPoint){
+  if(mode==='access')return;
   if(mode==='aerial')orbit.zoom=clamp(orbit.zoom/factor,.28,2.12);
   else if(mode==='street')street.fov=clamp(2*Math.atan(Math.tan(street.fov/2)/factor),.52,1.50);
   else {
@@ -149,7 +185,7 @@ function attachViewGestures(surface,isPlan){
     }else if(mode==='aerial'){
       orbit.yaw-=delta[0]*.006;orbit.pitch=clamp(orbit.pitch+delta[1]*.004,.33,1.43);
     }else if(mode==='street'){
-      if(auto)stopAuto();street.yaw-=delta[0]*.005;street.pitch=clamp(street.pitch+delta[1]*.005,-1.2,1.2);
+      if(auto||accessTrip)stopAuto();street.yaw-=delta[0]*.005;street.pitch=clamp(street.pitch+delta[1]*.005,-1.2,1.2);
     }
     dirty=true;
   });
@@ -177,7 +213,7 @@ function select(lot){
   dirty=true;
 }
 function stopAuto(){
-  auto=null;
+  auto=null;accessTrip=null;
   $('#auto').setAttribute('aria-pressed','false');
   $('#auto').textContent='Putar tur jalan';
 }
@@ -185,8 +221,10 @@ function setMode(next){
   if(next!=='street')stopAuto();
   mode=next;root.dataset.mode=next;
   $('#siteplan').hidden=next!=='plan';
+  $('#access-view').hidden=next!=='access';
+  if(next==='access')select(null);
   $('#street-tools').hidden=next!=='street';
-  $('#view').tabIndex=next==='plan'?-1:0;
+  $('#view').tabIndex=next==='plan'||next==='access'?-1:0;
   for(const button of modeButtons)button.setAttribute('aria-pressed',String(button.dataset.mode===next));
   zoomReadout();
   dirty=true;
@@ -204,6 +242,65 @@ function showEntrance(){
   placeAtEntrance();
   setMode('street');
 }
+function showAccessStep(index){
+  stopAuto();
+  select(null);
+  const step=access.steps[index];
+  street.point=[...step.point];
+  street.yaw=yawTo(step.point,step.look);
+  street.pitch=step.pitch;
+  street.fov=index===3?1.21:1.08;
+  $('#street-status').textContent=step.name;
+  setMode('street');
+}
+function startAccessTrip(){
+  showAccessStep(0);
+  accessTrip={index:1};
+  $('#auto').setAttribute('aria-pressed','true');
+  $('#auto').textContent='Hentikan tur';
+  $('#street-status').textContent='Rute akses · Jl. Raya Bojong';
+}
+function tickAccess(dt){
+  const trip=accessTrip,p=access.route[trip.index],d=distance(street.point,p);
+  const targetYaw=yawTo(street.point,p);
+  street.yaw+=shortest(street.yaw,targetYaw)*Math.min(dt*4.4,1);
+  const pitch=trip.index===access.route.length-1?.075:-.025;
+  street.pitch+=(pitch-street.pitch)*Math.min(1,dt*4);
+  const step=4.7*dt;
+  if(d<=step){
+    street.point=[...p];
+    trip.index+=1;
+    if(trip.index>=access.route.length){
+      stopAuto();placeAtEntrance();zoomReadout();
+    }else if(trip.index===3)$('#street-status').textContent='Rute akses · Belok kiri ke gang';
+    else if(trip.index===6)$('#street-status').textContent='Rute akses · Susuri gang menuju gapura';
+  }else street.point=place(street.point,p,step/d);
+  dirty=true;
+}
+function showContinuation(){
+  stopAuto();select(null);
+  street.point=[...district.lookout];
+  street.yaw=yawTo(street.point,district.destination);
+  street.pitch=-.034;street.fov=1.05;
+  $('#street-status').textContent='Jalan lanjutan · rumah warga dan kebun';
+  setMode('street');
+}
+function toggleNight(){
+  night=!night;
+  root.dataset.light=night?'night':'day';
+  const control=$('#light-mode');
+  control.setAttribute('aria-pressed',String(night));
+  control.textContent=night?'Mode siang':'Mode malam';
+  dirty=true;
+}
+function roadName(p){
+  if(contains(p,data.roads[0]))return 'Jalan lingkungan';
+  if(contains(p,data.roads[1]))return 'Jalan Desa';
+  if(contains(p,district.road))return 'Jalan lanjutan · rumah warga dan kebun';
+  if(contains(p,access.main))return 'Jl. Raya Bojong';
+  if(contains(p,access.lane))return 'Gang akses Samudera Residence';
+  return 'Jalan sekitar';
+}
 function focusStreet(lot){
   stopAuto();
   select(lot);
@@ -213,7 +310,7 @@ function focusStreet(lot){
   $('#street-status').textContent=lot.street+' · '+lot.id;
   setMode('street');
 }
-function onRoad(p){return data.roads.some((poly)=>contains(p,poly));}
+function onRoad(p){return [access.main,access.lane,...access.sideLanes,...data.roads,district.road].some(poly=>contains(p,poly));}
 function clearRoad(a,b){
   const steps=Math.max(1,Math.ceil(distance(a,b)/.14));
   for(let j=1;j<=steps;j++)if(!onRoad(place(a,b,j/steps)))return false;
@@ -232,12 +329,12 @@ function widenStreetView(lot){
   return best;
 }
 function roadRouter(){
-  const step=.43, width=102,height=168, y0=-4;
-  const xy=(i)=>[i%width*step,y0+Math.floor(i/width)*step];
+  const step=.50,width=309,height=277,y0=-61,originX=-57;
+  const xy=(i)=>[originX+i%width*step,y0+Math.floor(i/width)*step];
   const isRoad=new Uint8Array(width*height);
   for(let i=0;i<isRoad.length;i++)isRoad[i]=Number(onRoad(xy(i)));
   function nearest(point){
-    const x0=Math.round(point[0]/step),y1=Math.round((point[1]-y0)/step);
+    const x0=Math.round((point[0]-originX)/step),y1=Math.round((point[1]-y0)/step);
     let result=-1,best=99;
     for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
       if(x0+i<0||x0+i>=width||y1+j<0||y1+j>=height)continue;
@@ -342,7 +439,7 @@ function frame(time){
     const sideways=Number(keys.has('d'))-Number(keys.has('a'));
     const turn=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
     if(m||sideways||turn){
-      if(auto)stopAuto();
+      if(auto||accessTrip)stopAuto();
       const step=2.65*dt/(Math.hypot(m,sideways)||1);
       street.yaw+=turn*dt*1.55;
       const dx=(Math.sin(street.yaw)*m+Math.cos(street.yaw)*sideways)*step;
@@ -351,15 +448,16 @@ function frame(time){
       if(clearRoad(street.point,[x+dx,y+dy]))street.point=[x+dx,y+dy];
       else if(clearRoad(street.point,[x+dx,y]))street.point=[x+dx,y];
       else if(clearRoad(street.point,[x,y+dy]))street.point=[x,y+dy];
-      $('#street-status').textContent=contains(street.point,data.roads[0])?'Jalan lingkungan':'Jalan Desa';
+      $('#street-status').textContent=roadName(street.point);
       dirty=true;
-    }else if(auto)tickAuto(dt);
+    }else if(accessTrip)tickAccess(dt);
+    else if(auto)tickAuto(dt);
   }else if(mode==='aerial'){
     const rotate=Number(keys.has('arrowright'))-Number(keys.has('arrowleft'));
     const tilt=Number(keys.has('arrowup'))-Number(keys.has('arrowdown'));
     if(rotate||tilt){orbit.yaw+=rotate*dt;orbit.pitch=clamp(orbit.pitch+tilt*dt,.33,1.43);dirty=true;}
   }
-  if(dirty&&mode!=='plan'){
+  if(dirty&&mode!=='plan'&&mode!=='access'){
     let cam;
     if(mode==='aerial'){
       const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
@@ -368,7 +466,7 @@ function frame(time){
       const pivot=[22-(aspect>1.15?8:0)*Math.cos(orbit.yaw),31-(aspect<.95?5:0),0];
       cam={position:pos,direction:subtract(pivot,pos),fov:.89,doors:[]};
     }else cam={position:[...street.point,1.65],direction:forward(street.yaw,street.pitch),fov:street.fov,doors:[]};
-    renderer.render(cam);drawPins(cam);dirty=false;
+    renderer.render({...cam,night});drawPins(cam);dirty=false;
   }
   requestAnimationFrame(frame);
 }
@@ -386,9 +484,15 @@ function connect(){
   for(const b of modeButtons)b.addEventListener('click',()=>setMode(b.dataset.mode));
   $('#go-street').addEventListener('click',showEntrance);
   $('#entrance').addEventListener('click',showEntrance);
+  $('#go-access').addEventListener('click',()=>setMode('access'));
+  $('#start-main').addEventListener('click',()=>showAccessStep(0));
+  $('#start-continuation').addEventListener('click',showContinuation);
+  $('#light-mode').addEventListener('click',toggleNight);
+  for(const button of document.querySelectorAll('[data-access-step]'))button.addEventListener('click',()=>showAccessStep(Number(button.dataset.accessStep)));
+  document.querySelector('[data-play-access]').addEventListener('click',startAccessTrip);
   $('#close-card').addEventListener('click',()=>select(null));
   $('#street-focus').addEventListener('click',()=>{if(active)focusStreet(active);});
-  $('#auto').addEventListener('click',()=>{if(auto){stopAuto();$('#street-status').textContent='Tur jalan dijeda';}else startAuto();});
+  $('#auto').addEventListener('click',()=>{if(auto||accessTrip){stopAuto();$('#street-status').textContent='Tur jalan dijeda';}else startAuto();});
   $('#zoom-in').addEventListener('click',()=>zoom(1.2));
   $('#zoom-out').addEventListener('click',()=>zoom(1/1.2));
   $('#reset').addEventListener('click',()=>{
@@ -408,7 +512,7 @@ function connect(){
     const k=e.key.toLowerCase();
     if(['+','=','-'].includes(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();zoom(k==='-'?1/1.2:1.2);return;}
     if(k==='escape'){stopAuto();select(null);$('#help').hidden=true;$('#help-button').setAttribute('aria-expanded','false');return;}
-    if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)||mode==='plan'||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)||mode==='plan'||mode==='access'||e.ctrlKey||e.metaKey||e.altKey)return;
     e.preventDefault();keys.add(k);
   });
   window.addEventListener('keyup',(e)=>keys.delete(e.key.toLowerCase()));
@@ -421,10 +525,12 @@ try{
   const req=await fetch('./site-data.json');
   if(!req.ok)throw new Error('Data siteplan belum bisa dimuat.');
   data=await req.json();
+  siteWorks=siteWorksLayout(data);
+  access=accessLayout(data,siteWorks);
+  district=neighborhoodLayout(data.roads[1]);
   for(const lot of data.lots)lot.view=widenStreetView(lot);
   footprints=estateFootprints(data.lots);
   lots=new Map(data.lots.map((lot)=>[lot.id,lot]));
-  siteWorks=siteWorksLayout(data);
   [model,geometry]=buildEstate(data,footprints);
   try{renderer=createRenderer(canvas,model,geometry);}
   catch(error){
@@ -434,9 +540,11 @@ try{
   }
   placeAtEntrance();
   roadsRoute=roadRouter();
-  drawMap();connect();zoomReadout();$('#loading').hidden=true;
-  const initialLot=lots.get(new URLSearchParams(location.search).get('unit'));
+  drawMap();drawAccessMap();connect();zoomReadout();$('#loading').hidden=true;
+  const query=new URLSearchParams(location.search);
+  const initialLot=lots.get(query.get('unit'));
   if(initialLot)select(initialLot);
+  else if(query.get('view')==='akses')setMode('access');
   else select(null);
   requestAnimationFrame(frame);
 }catch(error){

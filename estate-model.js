@@ -1,3 +1,5 @@
+import {neighborhoodLayout,drawNeighborhood,streetFixtures,bakeStreetLight} from './neighborhood.js';
+import {accessLayout,drawAccessRoads} from './access-layout.js';
 import {gateLetterPoints,gateLetterFaces} from './gate-label.js';
 
 export function contains(p,poly){
@@ -152,6 +154,18 @@ export function buildEstate(data,footprints=estateFootprints(data.lots)){
     const p=points.map(([x,y])=>pt(x,y,z));
     for(const [a,b,c] of triangulate(points))triangle(p[a],p[b],p[c],mat);
   }
+  function paved(points,z,mat){
+    function segment(a,b,c){
+      const len=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2;
+      const lengths=[len(a,b),len(b,c),len(c,a)],longest=Math.max(...lengths);
+      if(longest<=4.8){triangle(pt(...a,z),pt(...b,z),pt(...c,z),mat);return;}
+      if(lengths[1]===longest)[a,b,c]=[b,c,a];
+      else if(lengths[2]===longest)[a,b,c]=[c,a,b];
+      const mid=interpolate(a,b,.5);
+      segment(a,mid,c);segment(mid,b,c);
+    }
+    for(const [a,b,c] of triangulate(points))segment(points[a],points[b],points[c]);
+  }
   function strip(a,b,z,w,mat){
     const v=[b[0]-a[0],b[1]-a[1]],len=Math.hypot(...v);
     if(len<.05)return;
@@ -234,11 +248,16 @@ export function buildEstate(data,footprints=estateFootprints(data.lots)){
     for(const [j,a] of lot.poly.entries())strip(a,lot.poly[(j+1)%lot.poly.length],.004,.045,m.line);
     house(lot,i);
   }
-  data.roads.forEach((road,i)=>polygon(road,-.027-i*.008,i?m.public:m.road));
+  const access=accessLayout(data,siteWorksLayout(data));
+  const district=neighborhoodLayout(data.roads[1]);
+  const builders={polygon,paved,pt,quad,block,strip,triangle};
+  drawAccessRoads(access,builders);
+  drawNeighborhood(district,builders);
+  data.roads.forEach((road,i)=>paved(road,-.027-i*.008,i?m.public:m.road));
   for(const [i,road] of data.roads.entries()){
     for(const [j,p] of road.entries()){
       const q=road[(j+1)%road.length];
-      if(!i && j===Math.floor(road.length/2))continue;
+      if((!i && j===Math.floor(road.length/2)) || (i===1 && j===1))continue;
       if(Math.hypot(q[0]-p[0],q[1]-p[1])>1)strip(p,q,-.012-i*.008,i?.05:.075,m.line);
     }
   }
@@ -314,8 +333,11 @@ export function buildEstate(data,footprints=estateFootprints(data.lots)){
     }
   }
   [[-17,5,-2.1,33,true],[-17,35,-2.1,63,true],[-17,65,9.8,81,false],
-   [12,70.4,39.9,82,false],[44,28,59.5,53,true],[44,55,59.5,81,true],
-   [43.8,2,60.5,25,false],[-7,-16,17,-6,false],[19,-13,43,-5,false]]
+   [12,70.4,39.9,82,false],[42,56,54,73,true],
+   [-7,-17,17,-9,false],[19,-15,40,-7,false]]
     .forEach(plot=>field(...plot));
-  return [{counts:[verts.length/17],doors:[],lights:[],sunCenter:[21,31,0],sunSize:53,far:480},new Float32Array(verts)];
+  const fixtures=streetFixtures(district,access,data,builders);
+  const geometry=new Float32Array(verts);
+  return [{counts:[geometry.length/17],doors:[],lights:[],streetLight:bakeStreetLight(geometry,fixtures),
+    streetLampCount:fixtures.length,sunCenter:[19,26,0],sunSize:95,far:480},geometry];
 }

@@ -7,23 +7,26 @@ layout(location=2) in vec3 local;
 layout(location=3) in vec3 color;
 layout(location=4) in vec2 surface;
 layout(location=5) in vec3 grain;
+layout(location=6) in float streetLight;
 uniform mat4 mvp;
 uniform vec2 pivot;
 uniform vec2 turn;
 vec2 spin(vec2 v){return vec2(v.x*turn.x-v.y*turn.y,v.x*turn.y+v.y*turn.x);}
 
+out float lampGlow;
 out vec3 pos;
 out vec3 norm;
 out vec3 coord;
 flat out vec3 col;
 flat out vec2 material;
 flat out vec3 pattern;
-void main(){ pos=vec3(pivot+spin(position.xy-pivot),position.z); norm=vec3(spin(normal.xy),normal.z); coord=local; col=color; material=surface; pattern=grain; gl_Position=mvp*vec4(pos,1.0); }
+void main(){ pos=vec3(pivot+spin(position.xy-pivot),position.z); norm=vec3(spin(normal.xy),normal.z); coord=local; lampGlow=streetLight; col=color; material=surface; pattern=grain; gl_Position=mvp*vec4(pos,1.0); }
 `;
 export const FRAG=`#version 300 es
 precision highp float;
 precision highp int;
 #define N 17
+in float lampGlow;
 in vec3 pos;
 in vec3 norm;
 in vec3 coord;
@@ -32,6 +35,7 @@ flat in vec2 material;
 flat in vec3 pattern;
 out vec4 outcol;
 uniform vec3 eye;
+uniform int sceneNight;
 uniform vec4 light_pos[N];
 uniform vec4 light_dir[N];
 uniform vec4 light_tint[N];
@@ -92,6 +96,10 @@ void main(){
   vec3 h=normalize(v+l);
   float gloss=pow(max(dot(n,h),0.),mix(66.,5.,material.x));
   spec+=inlight*gloss*light_tint[i].rgb*(1.-material.x)*.13;
+ }
+ if(sceneNight==1){
+  direct=vec3(.093,.118,.166)+vec3(1.,.79,.51)*lampGlow;
+  spec=vec3(0.);
  }
  vec3 hdr=base*direct+base*min(material.y*1.37,1.8)+spec;
  hdr=hdr/(.79+hdr*.31);

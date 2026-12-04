@@ -10,8 +10,8 @@ export function createSoftwareRenderer(canvas,model,vertices) {
   const near=.075;
   let frame,depth,W,H;
   const projection=new Float32Array(vertices.length/17*3);
-  function render({position,direction,fov,doors}) {
-    const resolution=Math.min(1,800/Math.max(1,canvas.clientWidth),560/Math.max(1,canvas.clientHeight));
+  function render({position,direction,fov,doors,night=false}) {
+    const resolution=Math.min(1,(night?742:800)/Math.max(1,canvas.clientWidth),560/Math.max(1,canvas.clientHeight));
     const w=Math.max(1,Math.round(canvas.clientWidth*resolution)),h=Math.max(1,Math.round(canvas.clientHeight*resolution));
     if(w!==W||h!==H){
       canvas.width=W=w;canvas.height=H=h;
@@ -40,10 +40,16 @@ export function createSoftwareRenderer(canvas,model,vertices) {
       for(let j=from;j<from+count;j+=3){
         const pi=j*3;
         if(projection[pi+2]<near&&projection[pi+5]<near&&projection[pi+8]<near)continue;
-        const a=[projection[pi],projection[pi+1],projection[pi+2]];
-        const b=[projection[pi+3],projection[pi+4],projection[pi+5]];
-        const c=[projection[pi+6],projection[pi+7],projection[pi+8]];
         const i=j*17;
+        const make=(k)=>{
+          const v=[projection[pi+k*3],projection[pi+k*3+1],projection[pi+k*3+2]];
+          if(night){
+            const g=model.streetLight?.[j+k]||0,e=Math.min(vertices[i+13]*1.20,1.55);
+            v.push(rgb(vertices[i+9]*(.093+g+e)),rgb(vertices[i+10]*(.118+g*.79+e)),rgb(vertices[i+11]*(.166+g*.51+e)));
+          }
+          return v;
+        };
+        const a=make(0),b=make(1),c=make(2);
         const normal=unit([vertices[i+3]+vertices[i+20]+vertices[i+37],vertices[i+4]+vertices[i+21]+vertices[i+38],vertices[i+5]+vertices[i+22]+vertices[i+39]]);
         const outside=vertices[i+1]<2.42||vertices[i+2]>2.68||vertices[i]<-.12||vertices[i]>6.12;
         const illumination=outside?.56+.51*Math.max(0,dot(normal,[-.45,-.52,.72])):.49+.22*Math.max(0,dot(normal,[.18,-.54,.8]));
@@ -55,19 +61,19 @@ export function createSoftwareRenderer(canvas,model,vertices) {
           for(const [start,end] of [[c,a],[a,b],[b,c]]){
             if((start[2]<near)!==(end[2]<near)){
               const t=(near-start[2])/(end[2]-start[2]);
-              clipped.push([start[0]+t*(end[0]-start[0]),start[1]+t*(end[1]-start[1]),near]);
+              clipped.push(start.map((v,k)=>k===2?near:v+t*(end[k]-v)));
             }
             if(end[2]>=near)clipped.push(end);
           }
         }
-        const screen=clipped.map(([x,y,z])=>[cx+x*q/z,cy-y*q/z,1/z]);
-        for(let k=1;k+1<screen.length;k++)raster(screen[0],screen[k],screen[k+1],R,G,B);
+        const screen=clipped.map(([x,y,z,...shade])=>[cx+x*q/z,cy-y*q/z,1/z,...shade]);
+        for(let k=1;k+1<screen.length;k++)raster(screen[0],screen[k],screen[k+1],R,G,B,night);
       }
       from+=count;
     }
     ctx.putImageData(frame,0,0);
   }
-  function raster(a,b,c,r,g,b0){
+  function raster(a,b,c,r,g,b0,night){
     const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0]))),x1=Math.min(W-1,Math.floor(Math.max(a[0],b[0],c[0])));
     const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1]))),y1=Math.min(H-1,Math.floor(Math.max(a[1],b[1],c[1])));
     if(x0>x1||y0>y1)return;
@@ -84,7 +90,13 @@ export function createSoftwareRenderer(canvas,model,vertices) {
         if(z<=depth[i])continue;
         depth[i]=z;
         const p=i*4;
-        frame.data[p]=r;frame.data[p+1]=g;frame.data[p+2]=b0;frame.data[p+3]=255;
+        if(night){
+          const A=aw*a[2]/z,B=bw*b[2]/z,C=cw*c[2]/z;
+          frame.data[p]=A*a[3]+B*b[3]+C*c[3];
+          frame.data[p+1]=A*a[4]+B*b[4]+C*c[4];
+          frame.data[p+2]=A*a[5]+B*b[5]+C*c[5];
+        }else{frame.data[p]=r;frame.data[p+1]=g;frame.data[p+2]=b0;}
+        frame.data[p+3]=255;
       }
     }
   }
