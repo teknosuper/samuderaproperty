@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Jelajahi 18 rumah di Siteplan Babalan Kidul. Lihat kawasan dalam 3D, susuri jalan, dan buka tur interior tiap unit.">
+<meta name="theme-color" content="#202923">
+<title>Babalan Kidul · Siteplan dan Tur 3D</title>
+<link rel="stylesheet" href="./estate.css">
+</head>
+<body>
+<main class="estate" id="estate" data-mode="aerial">
+  <div class="estate-stage" id="stage">
+    <canvas id="view" tabindex="0" aria-label="Kawasan 3D. Seret untuk mengubah sudut pandang dan gulir untuk zoom."></canvas>
+    <div id="pins" class="pins" aria-label="Penanda unit pada model"></div>
+    <section class="plan-stage" id="siteplan" aria-label="Siteplan dua dimensi" hidden></section>
+  </div>
+
+  <header class="bar">
+    <a href="./" class="brand"><span class="roof" aria-hidden="true"></span><span>BABALAN KIDUL</span></a>
+    <nav class="tabs" aria-label="Tampilan kawasan">
+      <button type="button" data-mode="aerial" aria-pressed="true">Kawasan 3D</button>
+      <button type="button" data-mode="plan" aria-pressed="false">Siteplan</button>
+      <button type="button" data-mode="street" aria-pressed="false">Jelajah jalan</button>
+    </nav>
+    <button id="help-button" type="button" aria-controls="help" aria-expanded="false" class="text-button"><span aria-hidden="true">?</span><span class="help-label">Kontrol</span></button>
+  </header>
+
+  <section class="intro" aria-labelledby="title" id="intro">
+    <p class="kicker">SITEPLAN PERUMAHAN</p>
+    <h1 id="title">Babalan<br>Kidul</h1>
+    <p>18 kavling yang dapat dijelajahi dari udara, dari jalan, dan dari dalam rumah.</p>
+    <button type="button" class="primary" id="go-street">Jelajah jalan</button>
+  </section>
+
+  <aside class="card glass" id="card" aria-live="polite" hidden>
+    <div class="card-top"><span class="kicker">UNIT TERPILIH</span><button type="button" id="close-card" aria-label="Tutup detail unit">×</button></div>
+    <h2 id="unit-name"></h2>
+    <dl><div><dt>Luas pada PDF</dt><dd id="unit-area"></dd></div><div><dt>Hadap</dt><dd id="unit-street"></dd></div></dl>
+    <div class="card-actions">
+      <a class="primary" id="interior-link" href="./rumah.html">Masuk ke rumah</a>
+      <button id="street-focus" class="secondary" type="button">Lihat dari jalan</button>
+    </div>
+    <p class="detail-note">Tur interior memakai denah contoh 6 × 10 m Revisi 11.</p>
+  </aside>
+
+  <aside class="help glass" id="help" hidden>
+    <h2>Kontrol tur</h2>
+    <dl>
+      <div><dt>Seret</dt><dd>Putar tampilan atau lihat sekeliling.</dd></div>
+      <div><dt>Gulir, cubit, atau + / −</dt><dd>Perbesar atau perkecil tampilan.</dd></div>
+      <div><dt>WASD / tombol arah</dt><dd>Berjalan dan menoleh dalam mode jalan.</dd></div>
+      <div><dt>Pilih kode unit</dt><dd>Buka detail kavling dan tur interior.</dd></div>
+    </dl>
+  </aside>
+
+  <div class="touch-controls" aria-label="Gerak sentuh">
+    <button type="button" data-key="w" aria-label="Maju">↑</button>
+    <button type="button" data-key="a" aria-label="Geser kiri">←</button>
+    <button type="button" data-key="s" aria-label="Mundur">↓</button>
+    <button type="button" data-key="d" aria-label="Geser kanan">→</button>
+  </div>
+  <div class="zoom glass" aria-label="Kontrol zoom">
+    <button type="button" id="zoom-in" aria-label="Perbesar" title="Perbesar">+</button>
+    <span class="zoom-level" id="zoom-level" aria-label="Skala zoom">100%</span>
+    <button type="button" id="zoom-out" aria-label="Perkecil" title="Perkecil">−</button>
+    <button type="button" id="reset" aria-label="Atur ulang kamera" title="Atur ulang kamera">⟲</button>
+  </div>
+  <div class="street-tools glass" hidden id="street-tools">
+    <button type="button" id="auto" aria-pressed="false">Putar tur jalan</button>
+    <button type="button" id="entrance">Ke gapura</button>
+    <span id="street-status" role="status">Gapura Samudera Residence</span>
+  </div>
+  <footer class="dock glass">
+    <div class="dock-label"><strong>18 unit</strong><span>Pilih kavling</span></div>
+    <nav id="unit-list" class="unit-list" aria-label="Daftar 18 kavling"></nav>
+  </footer>
+  <div id="loading" class="notice glass" role="status">Memuat kawasan 3D…</div>
+  <div id="message" class="notice glass" role="status" hidden></div>
+</main>
+<script type="module" src="./estate.js"></script>
+</body>
+</html>
